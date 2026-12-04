@@ -6,7 +6,7 @@
 // It generates nothing and rewrites no game file, so two runs write the
 // same bytes.
 
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -14,8 +14,12 @@ import { buildDossier } from './vendor/makefun-game.ts';
 const repoRoot = dirname(fileURLToPath(import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
-rmSync(outputDir, { recursive: true, force: true });
+// The output directory may be a mount point in the grading sandbox, so
+// never delete the directory itself — only clear its contents.
 mkdirSync(outputDir, { recursive: true });
+for (const entry of readdirSync(outputDir)) {
+  rmSync(join(outputDir, entry), { recursive: true, force: true });
+}
 
 cpSync(join(repoRoot, 'game'), join(outputDir, 'game'), { recursive: true });
 cpSync(join(repoRoot, 'screenshots'), join(outputDir, 'screenshots'), { recursive: true });
